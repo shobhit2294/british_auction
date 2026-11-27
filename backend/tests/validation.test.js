@@ -1,0 +1,14 @@
+import {test} from 'node:test';import {strict as assert} from 'node:assert';
+import {validateBid,validateRfq,money,status} from '../validation.js';
+const dates={starts_at:'2026-01-01T12:00:00Z',closes_at:'2026-01-01T13:00:00Z',forced_close_at:'2026-01-01T14:00:00Z',pickup_at:'2026-01-02T14:00:00Z'};
+const rfq={...dates,name:'Sample Freight',reference:'RFQ-01',trigger_window_minutes:10,extension_minutes:5,trigger_type:'ANY_BID'};
+test('RFQ accepted',()=>assert.equal(validateRfq(rfq).reference,'RFQ-01'));
+test('force close must be after close',()=>assert.throws(()=>validateRfq({...rfq,forced_close_at:rfq.closes_at})));
+test('valid trigger required',()=>assert.throws(()=>validateRfq({...rfq,trigger_type:'INVALID'})));
+test('extension integer required',()=>assert.throws(()=>validateRfq({...rfq,extension_minutes:2.5})));
+test('money exact cents',()=>assert.equal(money('22.29','charge'),2229));
+test('invalid fraction rejected',()=>assert.throws(()=>money('22.291','charge')));
+test('negative fraction rejected',()=>assert.throws(()=>money('-0.01','charge')));
+test('bid accepted',()=>assert.equal(validateBid({supplier_name:'Carrier A',freight_charges:'100.12',origin_charges:'3',destination_charges:'4.5',transit_days:3,valid_until:'2027-01-01T00:00:00Z'},new Date('2026-01-01T00:00:00Z')).total,10762));
+test('closed is not active',()=>assert.equal(status({starts_at:dates.starts_at,current_close_at:dates.closes_at,forced_close_at:dates.forced_close_at},new Date(dates.closes_at)),'CLOSED'));
+test('forced close wins over normal close',()=>assert.equal(status({starts_at:dates.starts_at,current_close_at:dates.closes_at,forced_close_at:dates.forced_close_at},new Date(dates.forced_close_at)),'FORCE_CLOSED'));

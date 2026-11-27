@@ -1,0 +1,15 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import {initDb} from './db.js';
+import {createRfq,detail,listRfqs,placeBid} from './auction.js';
+const app=express();app.use(cors({origin:process.env.CORS_ORIGIN||'http://localhost:5173'}));app.use(express.json({limit:'32kb'}));
+const route=fn=>async(req,res,next)=>{try{res.json(await fn(req));}catch(err){next(err);}};
+app.get('/api/health',(_,res)=>res.json({ok:true}));
+app.get('/api/rfqs',route(()=>listRfqs()));
+app.post('/api/rfqs',route(req=>createRfq(req.body)));
+app.get('/api/rfqs/:id',route(req=>detail(req.params.id)));
+app.post('/api/rfqs/:id/bids',route(async req=>{const result=await placeBid(req.params.id,req.body);return {...result,rfq:await detail(req.params.id)};}));
+app.use((err,req,res,next)=>{const status=err.status||(err.code==='23505'?409:err.code==='22P02'?400:500);if(status===500)console.error(err);res.status(status).json({error:status===500?'Internal server error':err.code==='23505'?'RFQ reference already exists':err.message});});
+const port=Number(process.env.PORT||4000);
+initDb().then(()=>app.listen(port,()=>console.log(`RFQ API http://localhost:${port}`))).catch(e=>{console.error('Database initialization failed:',e);process.exit(1);});

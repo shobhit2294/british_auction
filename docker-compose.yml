@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rfq_auction
+      POSTGRES_USER: rfq
+      POSTGRES_PASSWORD: rfqpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - rfq_pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rfq -d rfq_auction"]
+      interval: 3s
+      retries: 15
+volumes:
+  rfq_pgdata:
