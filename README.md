@@ -261,6 +261,10 @@ erDiagram
 
 The generated `frontend/node_modules/`, `backend/node_modules/` and package lockfiles are dependency/install artifacts rather than application source; they are not part of the runtime design.
 
+## Contribution
+
+- Shobhit
+
 ## Scope
 
 This is a functional hiring-assignment prototype, not a hardened production application. Buyer/supplier authentication, RBAC, currencies and websocket push are intentionally out of scope. No service integration is needed to run it locally beyond PostgreSQL, Node and Python.
